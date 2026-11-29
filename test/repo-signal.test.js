@@ -225,3 +225,26 @@ test('does not scan external workflow directories through symlinks', (t) => {
   assert.doesNotMatch(JSON.stringify(map), /PRIVATE_EXTERNAL_WORKFLOW/);
   assert.equal(map.filesScanned.some(file => file.startsWith('.github/workflows/')), false);
 });
+
+
+test('configured roots and nested directory symlinks are excluded deterministically', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'repo-signal-root-symlink-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo');
+  const external = join(root, 'external');
+  mkdirSync(join(repo, 'docs', 'nested'), { recursive: true });
+  mkdirSync(external);
+  writeFileSync(join(repo, 'docs', 'ordinary.md'), '# Ordinary contained file');
+  writeFileSync(join(external, 'secret.md'), '# PRIVATE_SYMLINK_TARGET');
+  symlinkSync(external, join(repo, 'src'));
+  symlinkSync(external, join(repo, 'docs', 'nested', 'linked'));
+
+  const first = scanRepo(repo);
+  const second = scanRepo(repo);
+
+  assert.deepEqual(first.filesScanned, second.filesScanned);
+  assert.ok(first.filesScanned.includes('docs/ordinary.md'));
+  assert.equal(first.filesScanned.some(file => file.startsWith('src/')), false);
+  assert.equal(first.filesScanned.some(file => file.includes('linked')), false);
+  assert.doesNotMatch(JSON.stringify(first), /PRIVATE_SYMLINK_TARGET/);
+});
