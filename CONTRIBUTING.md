@@ -5,7 +5,11 @@ Thanks for helping improve `repo-signal-skill`.
 ## Local Setup
 
 Use Node.js 22 or newer; Node.js 22 is the supported minimum and CI also tests
-the current Node.js 24 LTS line.
+the current Node.js 24 LTS line. CI also explicitly selects npm 10 and 11
+inside each ephemeral GitHub-hosted runner, then confirms the selected version
+before installing from the lockfile. This runner-global installation is
+intentional: each matrix job is isolated, so it does not alter a developer
+installation or persist between jobs.
 
 ```sh
 npm ci

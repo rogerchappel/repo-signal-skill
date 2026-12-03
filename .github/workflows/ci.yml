@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+      # Install only inside this ephemeral GitHub-hosted runner; the matrix verifies both supported npm lines.
       - run: npm install --global npm@${{ matrix.npm-version }}
         name: Select npm ${{ matrix.npm-version }}
       - run: npm --version
