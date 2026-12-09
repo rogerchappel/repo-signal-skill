@@ -31,6 +31,20 @@ test('library rejects nonexistent and non-directory repository paths', (t) => {
   assert.throws(() => scanRepo(file), /Repository path is not a directory:/);
 });
 
+test('scan tolerates an unreadable nested wanted directory', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'repo-signal-unreadable-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo');
+  mkdirSync(join(repo, 'docs', 'nested'), { recursive: true });
+  writeFileSync(join(repo, 'README.md'), '# Quickstart survives');
+  writeFileSync(join(repo, 'docs', 'nested', 'guide.md'), '# Usage');
+  rmSync(join(repo, 'docs', 'nested'), { recursive: true, force: true });
+
+  const map = scanRepo(repo);
+  assert.deepEqual(map.filesScanned, ['README.md']);
+  assert.ok(map.proofPoints.length > 0);
+});
+
 test('library preserves valid empty-directory scans', (t) => {
   const repo = mkdtempSync(join(tmpdir(), 'repo-signal-empty-test-'));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
