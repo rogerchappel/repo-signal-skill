@@ -25,8 +25,8 @@ function collectFiles(repo:string){
   const groups:string[][]=[];
   for (const item of wanted) {
     const full=join(repo,item);
-    if(!existsSync(full)) continue;
-    const st=lstatSync(full);
+    let st;
+    try { st=lstatSync(full); } catch { continue; }
     if(st.isSymbolicLink()) continue;
     if(st.isFile()) groups.push([item]);
     if(st.isDirectory()) groups.push(walk(repo,full));
@@ -43,10 +43,13 @@ function collectFiles(repo:string){
 }
 function walk(root:string, dir:string):string[]{
   const out:string[]=[];
-  for(const name of readdirSync(dir).sort()){
+  let names:string[];
+  try { names=readdirSync(dir).sort(); } catch { return out; }
+  for(const name of names){
     if(name === 'node_modules') continue;
     const full=join(dir,name);
-    const st=lstatSync(full);
+    let st;
+    try { st=lstatSync(full); } catch { continue; }
     if(st.isSymbolicLink()) continue;
     if(st.isDirectory()) out.push(...walk(root,full));
     if(st.isFile() && /\.(md|json|ts|js|txt|yml|yaml)$/.test(name)) out.push(relative(root,full));
