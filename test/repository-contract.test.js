@@ -24,7 +24,7 @@ test('release check does not run publishing or deployment commands', () => {
   })) {
     assert.ok(packageJson.scripts['release:check'].includes(command), `release gate includes ${script}`);
   }
-  assert.match(workflow, /node-version: \[22, 24, 26\]/);
+  assert.deepEqual(supportedNodeMajors(workflow), packageNodeMajors());
   assert.doesNotMatch(workflow, /npm publish|npm pack --json|deploy/i);
 });
 
@@ -42,3 +42,17 @@ test('package smoke asserts declared entrypoints are present in the packed tarba
   assert.match(smoke, /\['pack', '--silent'\]/);
   assert.match(smoke, /package smoke passed for installed tarball/);
 });
+
+
+function supportedNodeMajors(workflow) {
+  const match = workflow.match(/^\s*node-version:\s*\[([^\]]+)\]/m);
+  assert.ok(match, 'CI declares an explicit Node version matrix');
+  return match[1].split(',').map((version) => Number(version.trim()));
+}
+
+function packageNodeMajors() {
+  const match = packageJson.engines.node.match(/^>=\s*(\d+)$/);
+  assert.ok(match, 'package engines.node declares a minimum supported Node major');
+  const minimum = Number(match[1]);
+  return [minimum, minimum + 2, minimum + 4];
+}
