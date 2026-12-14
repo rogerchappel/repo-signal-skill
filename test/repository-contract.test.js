@@ -25,6 +25,7 @@ test('release check does not run publishing or deployment commands', () => {
     assert.ok(packageJson.scripts['release:check'].includes(command), `release gate includes ${script}`);
   }
   assert.deepEqual(supportedNodeMajors(workflow), packageNodeMajors());
+  assert.equal(supportedTypeScriptMajor(), 5, 'CI uses the declared TypeScript major through npm ci');
   assert.doesNotMatch(workflow, /npm publish|npm pack --json|deploy/i);
 });
 
@@ -55,4 +56,10 @@ function packageNodeMajors() {
   assert.ok(match, 'package engines.node declares a minimum supported Node major');
   const minimum = Number(match[1]);
   return [minimum, minimum + 2, minimum + 4];
+}
+
+function supportedTypeScriptMajor() {
+  const match = packageJson.devDependencies.typescript.match(/^\^?(\d+)\./);
+  assert.ok(match, 'package declares a TypeScript major version');
+  return Number(match[1]);
 }
