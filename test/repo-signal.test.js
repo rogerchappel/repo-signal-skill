@@ -262,3 +262,30 @@ test('configured roots and nested directory symlinks are excluded deterministica
   assert.equal(first.filesScanned.some(file => file.includes('linked')), false);
   assert.doesNotMatch(JSON.stringify(first), /PRIVATE_SYMLINK_TARGET/);
 });
+
+
+test('terminates on an internal symlink cycle without reading outside the repository', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'repo-signal-cycle-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, 'repo');
+  const external = join(root, 'external');
+  mkdirSync(join(repo, 'docs', 'nested'), { recursive: true });
+  mkdirSync(external);
+  writeFileSync(join(repo, 'README.md'), '# Usage\\n');
+  writeFileSync(join(external, 'secret.md'), '# PRIVATE_CYCLE_TARGET\\n');
+  symlinkSync(join(repo, 'docs'), join(repo, 'docs', 'nested', 'cycle'));
+  symlinkSync(external, join(repo, 'src'));
+
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+    `import { scanRepo } from ${JSON.stringify(new URL('../dist/index.js', import.meta.url).href)};
+     const map = scanRepo(${JSON.stringify(repo)});
+     process.stdout.write(JSON.stringify(map));`,
+  ], { encoding: 'utf8', timeout: 3000 });
+
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /PRIVATE_CYCLE_TARGET/);
+  const map = JSON.parse(result.stdout);
+  assert.ok(map.filesScanned.includes('README.md'));
+  assert.equal(map.filesScanned.some((file) => file.includes('cycle') || file.startsWith('src/')), false);
+});
