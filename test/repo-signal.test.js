@@ -150,13 +150,17 @@ test('CLI accepts documented scan formats', () => {
 
   const json = runCli('scan', 'fixtures/node-package', '--format', 'json');
   assert.equal(json.status, 0);
-  assert.equal(JSON.parse(json.stdout).name, 'fixture-node');
+  const parsed = JSON.parse(json.stdout);
+  assert.equal(parsed.name, 'fixture-node');
+  assert.equal(json.stdout, `${JSON.stringify(parsed, null, 2)}\n`);
 });
 
 test('CLI accepts brief JSON output', () => {
   const result = runCli('brief', 'fixtures/cli-only', '--format', 'json');
   assert.equal(result.status, 0);
-  assert.equal(JSON.parse(result.stdout).name, 'cli-only');
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.name, 'cli-only');
+  assert.equal(result.stdout, `${JSON.stringify(parsed, null, 2)}\n`);
 });
 
 test('CLI rejects nonexistent and non-directory repository paths', (t) => {

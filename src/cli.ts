@@ -29,10 +29,10 @@ if (!allowedFormats.includes(format)) failUsage(`invalid format for ${cmd}: ${fo
 try {
   if (cmd === 'brief') {
     const result = briefRepo(repo);
-    console.log(JSON.stringify(result,null,2));
+    console.log(JSON.stringify(result, null, 2));
   } else {
     const result = scanRepo(repo);
-    console.log(format === 'json' ? JSON.stringify(result,null,2) : signalMapToMarkdown(result));
+    console.log(format === 'json' ? JSON.stringify(result, null, 2) : signalMapToMarkdown(result));
   }
 } catch (error) {
   console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
