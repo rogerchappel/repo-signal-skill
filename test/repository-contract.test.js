@@ -29,6 +29,18 @@ test('release check does not run publishing or deployment commands', () => {
   assert.doesNotMatch(workflow, /npm publish|npm pack --json|deploy/i);
 });
 
+test('CI covers the current Node major and explicitly manages the open-ended engine range', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const majors = supportedNodeMajors(workflow);
+  const minimum = minimumNodeMajor();
+  const current = Number(process.versions.node.split('.')[0]);
+
+  assert.ok(majors.includes(minimum), `CI covers minimum supported Node ${minimum}`);
+  assert.ok(majors.includes(current), `CI covers current Node ${current}`);
+  assert.ok(majors.every((major) => major >= minimum), 'CI matrix contains no unsupported Node major');
+  assert.match(packageJson.engines.node, /^>=\s*\d+$/, 'engine range is intentionally open-ended');
+});
+
 test('package lifecycle builds dist before npm creates the package tarball', () => {
   assert.equal(packageJson.scripts.prepare, 'npm run build');
   assert.equal(packageJson.scripts.build, 'tsc -p tsconfig.json');
@@ -52,10 +64,14 @@ function supportedNodeMajors(workflow) {
 }
 
 function packageNodeMajors() {
-  const match = packageJson.engines.node.match(/^>=\s*(\d+)$/);
-  assert.ok(match, 'package engines.node declares a minimum supported Node major');
-  const minimum = Number(match[1]);
+  const minimum = minimumNodeMajor();
   return [minimum, minimum + 2, minimum + 4];
+}
+
+function minimumNodeMajor() {
+  const match = packageJson.engines.node.match(/^>=\s*(\d+)$/);
+  assert.ok(match, 'package engines.node declares an open-ended minimum supported Node major');
+  return Number(match[1]);
 }
 
 function supportedTypeScriptMajor() {
