@@ -31,6 +31,20 @@ test('library rejects nonexistent and non-directory repository paths', (t) => {
   assert.throws(() => scanRepo(file), /Repository path is not a directory:/);
 });
 
+test('scanRepo accepts a symlinked repository root and reads only within its target', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'repo-signal-root-link-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const target = join(root, 'target');
+  const alias = join(root, 'alias');
+  mkdirSync(target);
+  writeFileSync(join(target, 'README.md'), '# Quickstart: contained root');
+  symlinkSync(target, alias, 'dir');
+
+  const map = scanRepo(alias);
+  assert.equal(map.filesScanned.includes('README.md'), true);
+  assert.ok(map.proofPoints.some((item) => item.text.includes('contained root')));
+});
+
 test('scan tolerates an unreadable nested wanted directory', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'repo-signal-unreadable-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

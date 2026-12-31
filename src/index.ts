@@ -19,7 +19,11 @@ export function scanRepo(repo: string): RepoSignalMap {
 }
 function validateRepo(repo: string): void {
   if (!existsSync(repo)) throw new Error(`Repository path does not exist: ${repo}`);
-  if (!lstatSync(repo).isDirectory()) throw new Error(`Repository path is not a directory: ${repo}`);
+  const stat = lstatSync(repo);
+  // A symlinked repository root is allowed when its resolved target is a directory.
+  if (!stat.isDirectory() && !(stat.isSymbolicLink() && lstatSync(realpathSync(repo)).isDirectory())) {
+    throw new Error(`Repository path is not a directory: ${repo}`);
+  }
 }
 function collectFiles(repo:string){
   const groups:string[][]=[];
