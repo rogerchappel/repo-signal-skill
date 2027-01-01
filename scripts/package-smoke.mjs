@@ -47,11 +47,15 @@ export function runPackageSmoke() {
     execFileSync('npm', ['install', '--offline', '--no-audit', '--no-fund', join(process.cwd(), tarball)], {
       cwd: install, stdio: 'ignore'
     });
-    execFileSync('node', ['--input-type=module', '-e',
-      "import assert from 'node:assert/strict'; import { scanRepo } from 'repo-signal-skill'; assert.equal(typeof scanRepo, 'function');"],
-    { cwd: install, stdio: 'ignore' });
-
     const fixture = join(dir, 'package/fixtures/node-package');
+    const consumerOutput = execFileSync('node', ['--input-type=module', '-e',
+      "import assert from 'node:assert/strict'; import { scanRepo } from 'repo-signal-skill'; const result = await scanRepo(process.argv[1]); assert.equal(result.name, 'fixture-node'); assert.ok(result.filesScanned.includes('package.json')); console.log(JSON.stringify({ name: result.name, filesScanned: result.filesScanned }));", fixture],
+    { cwd: install, encoding: 'utf8' });
+    const consumerResult = JSON.parse(consumerOutput);
+    if (consumerResult.name !== 'fixture-node' || !consumerResult.filesScanned.includes('package.json')) {
+      throw new Error('installed package export returned an unusable fixture scan result');
+    }
+
     const cliOutput = execFileSync(join(install, 'node_modules/.bin/repo-signal-skill'),
       ['scan', fixture, '--format', 'json'], { cwd: install, encoding: 'utf8' });
     assertPackedFixtureScan(JSON.parse(cliOutput));
